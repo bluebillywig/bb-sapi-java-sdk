@@ -152,9 +152,29 @@ parameters, the only form SAPI reads.
 SapiResponse response = sdk.playlist().list();
 response = sdk.playlist().get(1);
 response = sdk.playlist().create(new PlaylistProps().setTitle("My Playlist"));
-response = sdk.playlist().update(1, new PlaylistProps().setTitle("Updated"));
+response = sdk.playlist().update(1, new PlaylistProps()
+        .setTitle("Updated")
+        .setStatus("published") // see the warning below
+        .setAdditionalProperties(Map.of(
+                "listtype", "static",
+                "items", List.of(Map.of("id", "123", "type", "MediaClip")),
+                "cat", List.of("news"))));
 response = sdk.playlist().delete(1);
 ```
+
+**Warning:** SAPI does not keep every field that an update leaves out. Send these with every update:
+
+- Playlists: `listtype`, with the current type of the playlist (`static`, `dynamic` or `collection`).
+  Without it SAPI makes the playlist static, and a dynamic playlist or a collection loses its contents.
+- Static playlists and collections: `items`. Without it the playlist loses all its items. The `items`
+  of a `get` leave out projects, so add those yourself.
+- Dynamic playlists: `filterType` with its `filters` or `query`. Without them SAPI replaces the query.
+- Playlists: `cat` (a list of tag names). Without it the playlist loses its tags.
+- Playlists: `usetype`. Without it the use type becomes `editorial`.
+- Playlists and channels: `status`. Without it a published playlist or channel becomes a draft.
+
+`playlist().update` always sends the id in the body too (an `id` in the properties is replaced), because SAPI
+creates a new playlist when the body has none.
 
 ## File Uploads
 

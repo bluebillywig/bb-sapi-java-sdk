@@ -11,6 +11,8 @@ import com.bluebillywig.sapi.contracts.Listable;
 import com.bluebillywig.sapi.contracts.Updatable;
 import com.bluebillywig.sapi.types.PlaylistProps;
 import com.bluebillywig.sapi.util.QueryParams;
+import com.bluebillywig.sapi.util.SapiJson;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 
 /** CRUD operations on {@code /sapi/playlist}. */
 public final class Playlist extends Entity
@@ -44,9 +46,24 @@ public final class Playlist extends Entity
         return getSdk().sendRequest("PUT", PATH, new RequestOptions().setJson(props));
     }
 
+    /**
+     * Updates a playlist. SAPI does not keep every field that is left out: send at least
+     * {@code listtype}, {@code status}, {@code cat} and the contents ({@code items} or the query)
+     * with every update (see the README).
+     *
+     * @param id the playlist ID; also sent in the body, over an {@code id} in the properties
+     * @param props the properties to update; not changed
+     * @return the response
+     */
     @Override
     public SapiResponse update(String id, PlaylistProps props) {
-        return getSdk().sendRequest("PUT", PATH + "/" + QueryParams.encode(id), new RequestOptions().setJson(props));
+        ObjectNode body = SapiJson.mapper().createObjectNode();
+        if (props != null) {
+            body.setAll((ObjectNode) SapiJson.mapper().valueToTree(props));
+        }
+        // SAPI creates a new playlist when the body has no id, whatever the URL says.
+        body.put("id", id);
+        return getSdk().sendRequest("PUT", PATH + "/" + QueryParams.encode(id), new RequestOptions().setJson(body));
     }
 
     @Override
