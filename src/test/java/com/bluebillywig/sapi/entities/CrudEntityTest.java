@@ -12,6 +12,7 @@ import com.bluebillywig.sapi.types.PlaylistProps;
 import com.bluebillywig.sapi.types.PlayoutProps;
 import com.bluebillywig.sapi.types.SubtitleProps;
 import com.bluebillywig.sapi.util.SapiJson;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -95,8 +96,31 @@ class CrudEntityTest {
             assertEquals("PUT", f.server().call(1).method());
             assertEquals("{\"title\":\"My Playlist\"}", f.server().call(1).bodyText());
             assertEquals(f.server().url("/sapi/playlist/1"), f.server().call(2).url());
-            assertEquals("{\"title\":\"My Updated Playlist\"}", f.server().call(2).bodyText());
+            assertEquals("{\"title\":\"My Updated Playlist\",\"id\":\"1\"}", f.server().call(2).bodyText());
             assertEquals("DELETE", f.server().call(3).method());
+        }
+
+        @Test
+        void updateSendsTheIdArgumentOverAnIdInTheProps() {
+            Fixture f = create(ok());
+            PlaylistProps props = new PlaylistProps().setTitle("Copied");
+            props.addAdditionalProperty("id", "999");
+            props.addAdditionalProperty("cat", List.of("news"));
+            String before = SapiJson.write(props);
+
+            f.sdk().mediaClipList().update("1", props);
+
+            assertEquals(f.server().url("/sapi/playlist/1"), f.server().call(0).url());
+            assertEquals(SapiJson.readTree("{\"title\":\"Copied\",\"id\":\"1\",\"cat\":[\"news\"]}"),
+                    SapiJson.readTree(f.server().call(0).bodyText()));
+            assertEquals(before, SapiJson.write(props));
+        }
+
+        @Test
+        void updateWithoutPropsSendsTheId() {
+            Fixture f = create(ok());
+            f.sdk().playlist().update(1, null);
+            assertEquals("{\"id\":\"1\"}", f.server().call(0).bodyText());
         }
 
         @Test
