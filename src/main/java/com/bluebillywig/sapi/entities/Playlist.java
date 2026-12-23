@@ -47,9 +47,9 @@ public final class Playlist extends Entity
     }
 
     /**
-     * Updates a playlist. SAPI does not keep every field that is left out: send {@code status},
-     * {@code cat} and, for a static playlist, {@code listtype} and {@code items} with every update
-     * (see the README).
+     * Updates a playlist. SAPI does not keep every field that is left out: send at least
+     * {@code listtype}, {@code status}, {@code cat} and the contents ({@code items} or the query)
+     * with every update (see the README).
      *
      * @param id the playlist ID; also sent in the body, over an {@code id} in the properties
      * @param props the properties to update; not changed
